@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade — Hub de Jeux</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; min-height: 100vh;
+    background: #0a0e27;
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    color: #fff;
+    overflow-x: hidden;
+  }
+  body {
+    background: radial-gradient(ellipse at top, #1e3a8a 0%, #0a0e27 50%, #000 100%);
+    background-attachment: fixed;
+    display: flex; flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  /* Étoiles animées en fond */
+  .stars-bg {
+    position: fixed; inset: 0;
+    z-index: 0; pointer-events: none;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 0.9; }
+  }
+  .container {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 1000px;
+    display: flex; flex-direction: column;
+    align-items: center;
+    padding: 30px 0;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  h1 {
+    font-size: clamp(40px, 8vw, 72px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, #ffd23f, #ff6b35, #38bdf8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 40px rgba(255, 210, 63, 0.3);
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: clamp(14px, 2.5vw, 18px);
+    color: #94a3b8;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    width: 100%;
+    margin-bottom: 30px;
+  }
+  .game-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    text-decoration: none;
+    color: inherit;
+    display: flex; flex-direction: column;
+  }
+  .game-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+  .game-card.runner:hover { border-color: #ff6b35; box-shadow: 0 20px 50px rgba(255, 107, 53, 0.25); }
+  .game-card.shooter:hover { border-color: #38bdf8; box-shadow: 0 20px 50px rgba(56, 189, 248, 0.25); }
+  .game-card.balloon:hover { border-color: #ec4899; box-shadow: 0 20px 50px rgba(236, 72, 153, 0.25); }
+  .game-card.tetris:hover { border-color: #6366f1; box-shadow: 0 20px 50px rgba(99, 102, 241, 0.25); }
+  .card-preview {
+    height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-preview.runner {
+    background: linear-gradient(180deg, #3b82f6 0%, #93c5fd 50%, #65a30d 82%, #7c5e3b 100%);
+  }
+  .card-preview.shooter {
+    background: radial-gradient(ellipse at center, #1e293b 0%, #000 100%);
+  }
+  .card-preview.balloon {
+    background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 50%, #bae6fd 100%);
+  }
+  .card-preview.tetris {
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  }
+  .card-preview canvas {
+    width: 100%; height: 100%;
+  }
+  .card-body {
+    padding: 20px 24px;
+    flex: 1;
+    display: flex; flex-direction: column;
+  }
+  .card-body h2 {
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .game-card.runner .card-body h2 { color: #ffd23f; }
+  .game-card.shooter .card-body h2 { color: #38bdf8; }
+  .game-card.balloon .card-body h2 { color: #ec4899; }
+  .game-card.tetris .card-body h2 { color: #a5b4fc; }
+  .card-body p {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    flex: 1;
+  }
+  .card-features {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .feature-tag {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+  .play-btn {
+    display: inline-block;
+    padding: 12px 28px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-radius: 50px;
+    color: #0a0e27;
+    transition: transform 0.15s;
+  }
+  .game-card.runner .play-btn {
+    background: linear-gradient(135deg, #ffd23f, #ff6b35);
+  }
+  .game-card.shooter .play-btn {
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+  }
+  .game-card.balloon .play-btn {
+    background: linear-gradient(135deg, #ec4899, #a855f7);
+  }
+  .game-card.tetris .play-btn {
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+  }
+  .game-card:hover .play-btn {
+    transform: scale(1.05);
+  }
+  footer {
+    text-align: center;
+    color: #475569;
+    font-size: 13px;
+    padding: 20px 0;
+  }
+  footer a { color: #64748b; text-decoration: none; }
+
+  /* Mini animations dans les previews */
+  .runner-preview {
+    position: relative; width: 100%; height: 100%;
+  }
+  .runner-char {
+    position: absolute;
+    bottom: 18%; left: 20%;
+    width: 30px; height: 40px;
+    animation: runBob 0.5s ease-in-out infinite;
+  }
+  @keyframes runBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .runner-obstacle {
+    position: absolute;
+    bottom: 18%;
+    animation: runnerSlide 3s linear infinite;
+  }
+  @keyframes runnerSlide {
+    from { right: -10%; }
+    to { right: 110%; }
+  }
+
+  .ship-preview {
+    width: 50px; height: 50px;
+    animation: shipFloat 3s ease-in-out infinite;
+  }
+  @keyframes shipFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+  .laser-beam {
+    position: absolute;
+    width: 3px; height: 30px;
+    background: linear-gradient(180deg, transparent, #38bdf8, #fff);
+    animation: laserShoot 1.2s linear infinite;
+  }
+  @keyframes laserShoot {
+    0% { top: 60%; opacity: 1; }
+    100% { top: -10%; opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars-bg" id="stars-bg"></div>
+
+<div class="container">
+  <header>
+    <h1>ARCADE</h1>
+    <div class="subtitle">Hub de Jeux HTML5</div>
+  </header>
+
+  <div class="games-grid">
+    <!-- Endless Runner -->
+    <a href="endless-runner.html" class="game-card runner">
+      <div class="card-preview runner">
+        <canvas id="runner-preview" width="320" height="200"></canvas>
+      </div>
+      <div class="card-body">
+        <h2>Endless Runner</h2>
+        <p>Courez, sautez et glissez à travers 50 niveaux ! Ramassez des pièces, débloquez des skins et conquérez les 150 étoiles du jeu.</p>
+        <div class="card-features">
+          <span class="feature-tag">50 Niveaux</span>
+          <span class="feature-tag">Progression</span>
+          <span class="feature-tag">Skins</span>
+          <span class="feature-tag">Parallaxe</span>
+        </div>
+        <div class="play-btn">JOUER →</div>
+      </div>
+    </a>
+
+    <!-- Space Shooter -->
+    <a href="space-shooter.html" class="game-card shooter">
+      <div class="card-preview shooter">
+        <canvas id="shooter-preview" width="320" height="200"></canvas>
+      </div>
+      <div class="card-body">
+        <h2>Space Shooter</h2>
+        <p>Pilotez votre vaisseau spatial et survivez aux vagues d'ennemis incessantes ! Power-ups, boss et explosions de particules.</p>
+        <div class="card-features">
+          <span class="feature-tag">Vagues</span>
+          <span class="feature-tag">Boss</span>
+          <span class="feature-tag">Power-ups</span>
+          <span class="feature-tag">Particules</span>
+        </div>
+        <div class="play-btn">JOUER →</div>
+      </div>
+    </a>
+
+    <!-- Balloon Pop -->
+    <a href="balloon-pop.html" class="game-card balloon">
+      <div class="card-preview balloon">
+        <canvas id="balloon-preview" width="320" height="200"></canvas>
+      </div>
+      <div class="card-body">
+        <h2>Balloon Pop</h2>
+        <p>Éclatez un maximum de ballons colorés en 60 secondes ! Combos, ballons dorés, bombes à éviter et bonus de temps.</p>
+        <div class="card-features">
+          <span class="feature-tag">Combos</span>
+          <span class="feature-tag">60 secondes</span>
+          <span class="feature-tag">Bonus</span>
+          <span class="feature-tag">Tactile</span>
+        </div>
+        <div class="play-btn">JOUER →</div>
+      </div>
+    </a>
+
+    <!-- Tetris Blocks -->
+    <a href="tetris.html" class="game-card tetris">
+      <div class="card-preview tetris">
+        <canvas id="tetris-preview" width="320" height="200"></canvas>
+      </div>
+      <div class="card-body">
+        <h2>Tetris Blocks</h2>
+        <p>Faites pivoter et placez les tétrominos pour éliminer des lignes ! 7 pièces classiques, ghost piece, niveaux progressifs et animations fluides.</p>
+        <div class="card-features">
+          <span class="feature-tag">7 Tétrominos</span>
+          <span class="feature-tag">Ghost piece</span>
+          <span class="feature-tag">Niveaux</span>
+          <span class="feature-tag">Combos</span>
+        </div>
+        <div class="play-btn">JOUER →</div>
+      </div>
+    </a>
+  </div>
+
+  <footer>
+    Quatre jeux · HTML5 Canvas pur · Aucune bibliothèque externe
+  </footer>
+</div>
+
+<script>
+// Générer les étoiles de fond
+(function(){
+  const bg = document.getElementById('stars-bg');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2 + 1;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.animationDelay = Math.random() * 3 + 's';
+    s.style.opacity = 0.3 + Math.random() * 0.5;
+    bg.appendChild(s);
+  }
+})();
+
+// Preview animé Endless Runner
+(function(){
+  const c = document.getElementById('runner-preview');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  let t = 0;
+  function draw() {
+    t++;
+    // Ciel
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.82);
+    sky.addColorStop(0, '#1e3a8a');
+    sky.addColorStop(0.5, '#3b82f6');
+    sky.addColorStop(1, '#93c5fd');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h * 0.82);
+    // Sol
+    ctx.fillStyle = '#65a30d';
+    ctx.fillRect(0, h * 0.82, w, h * 0.18);
+    ctx.fillStyle = '#7c5e3b';
+    ctx.fillRect(0, h * 0.82 + 8, w, h * 0.18 - 8);
+    // Montagnes
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.5)';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.82);
+    const off = (t * 0.5) % 80;
+    for (let x = -off; x < w + 80; x += 80) {
+      ctx.lineTo(x + 40, h * 0.82 - 40);
+      ctx.lineTo(x + 80, h * 0.82);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // Joueur (animation de course)
+    const px = 60, py = h * 0.82 - 30 + Math.abs(Math.sin(t * 0.3)) * 2;
+    ctx.fillStyle = '#ff6b35';
+    ctx.fillRect(px - 10, py, 20, 24);
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.arc(px, py - 6, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(px, py - 8, 8, Math.PI, 0); ctx.fill();
+    // Obstacle qui défile
+    const ox = w - ((t * 2) % (w + 40));
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.ellipse(ox, h * 0.82 - 14, 12, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Pièce
+    const cx = w - ((t * 2 + 80) % (w + 40));
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.ellipse(cx, h * 0.82 - 35, 6 + Math.abs(Math.cos(t * 0.1)), 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Preview animé Space Shooter
+(function(){
+  const c = document.getElementById('shooter-preview');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  let t = 0;
+  const stars = [];
+  for (let i = 0; i < 40; i++) {
+    stars.push({ x: Math.random()*w, y: Math.random()*h, s: Math.random()*1.5+0.3, spd: 0.5+Math.random()*1.5 });
+  }
+  function draw() {
+    t++;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    // Étoiles
+    for (let i = 0; i < stars.length; i++) {
+      stars[i].y += stars[i].spd;
+      if (stars[i].y > h) { stars[i].y = 0; stars[i].x = Math.random()*w; }
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(stars[i].x, stars[i].y, stars[i].s, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Vaisseau
+    const sx = w/2, sy = h - 40 + Math.sin(t*0.05)*5;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#38bdf8';
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 15);
+    ctx.lineTo(sx - 12, sy + 10);
+    ctx.lineTo(sx - 4, sy + 6);
+    ctx.lineTo(sx + 4, sy + 6);
+    ctx.lineTo(sx + 12, sy + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // Lasers
+    for (let i = 0; i < 3; i++) {
+      const ly = h - 60 - ((t * 4 + i * 40) % (h + 40));
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(sx - 1.5, ly, 3, 12);
+    }
+    // Ennemi
+    const ex = w/2 + Math.sin(t * 0.03) * 50;
+    const ey = 30;
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(ex, ey + 10);
+    ctx.lineTo(ex - 10, ey - 8);
+    ctx.lineTo(ex + 10, ey - 8);
+    ctx.closePath();
+    ctx.fill();
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Preview animé Balloon Pop
+(function(){
+  const c = document.getElementById('balloon-preview');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  let t = 0;
+  const balloons = [];
+  const colors = ['#ef4444', '#fbbf24', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
+  // Init ballons
+  for (let i = 0; i < 5; i++) {
+    balloons.push({
+      x: 30 + (i * 60) % (w - 60),
+      y: h + i * 40,
+      size: 16,
+      color: colors[i % colors.length],
+      speed: 0.8 + (i % 3) * 0.3,
+      wobble: i * 0.5
+    });
+  }
+  function draw() {
+    t++;
+    // Ciel
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#38bdf8');
+    sky.addColorStop(1, '#bae6fd');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    // Nuage
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.arc(60, 40, 12, 0, Math.PI*2);
+    ctx.arc(75, 35, 15, 0, Math.PI*2);
+    ctx.arc(90, 40, 12, 0, Math.PI*2);
+    ctx.fill();
+    // Ballons
+    for (let i = 0; i < balloons.length; i++) {
+      const b = balloons[i];
+      b.y -= b.speed;
+      b.wobble += 0.05;
+      const sway = Math.sin(b.wobble) * 3;
+      if (b.y < -30) { b.y = h + 20; b.x = 30 + Math.random() * (w - 60); b.color = colors[Math.floor(Math.random()*colors.length)]; }
+      // Corps
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.ellipse(b.x + sway, b.y, b.size * 0.8, b.size, 0, 0, Math.PI*2);
+      ctx.fill();
+      // Brillance
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(b.x + sway - 4, b.y - 5, 3, 5, -0.3, 0, Math.PI*2);
+      ctx.fill();
+      // Corde
+      ctx.strokeStyle = 'rgba(100,100,100,0.4)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(b.x + sway, b.y + b.size);
+      ctx.lineTo(b.x + sway + Math.sin(b.wobble) * 2, b.y + b.size + 8);
+      ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Preview animé Tetris
+(function(){
+  const c = document.getElementById('tetris-preview');
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  const cell = 16;
+  const cols = 8, rows = 10;
+  const gridX = (w - cols * cell) / 2;
+  const gridY = (h - rows * cell) / 2;
+  let t = 0;
+  // Grille simple avec quelques blocs posés
+  const grid = [];
+  for (let y = 0; y < rows; y++) grid.push(Array(cols).fill(null));
+  // Pieces qui descendent
+  const pieces = [
+    { type: 'I', shape: [[1,1,1,1]], color: '#06b6d4', x: 2, y: -1 },
+    { type: 'T', shape: [[0,1,0],[1,1,1]], color: '#a855f7', x: 3, y: -3 },
+    { type: 'L', shape: [[0,0,1],[1,1,1]], color: '#f97316', x: 2, y: -6 }
+  ];
+  let currentIdx = 0;
+  function drawBlock(x, y, color) {
+    const px = gridX + x * cell, py = gridY + y * cell;
+    ctx.fillStyle = color;
+    ctx.fillRect(px, py, cell - 1, cell - 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(px, py, cell - 1, 2);
+    ctx.fillRect(px, py, 2, cell - 1);
+  }
+  function draw() {
+    t++;
+    // Fond
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+    // Grille
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= cols; x++) {
+      ctx.beginPath();
+      ctx.moveTo(gridX + x * cell + 0.5, gridY);
+      ctx.lineTo(gridX + x * cell + 0.5, gridY + rows * cell);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= rows; y++) {
+      ctx.beginPath();
+      ctx.moveTo(gridX, gridY + y * cell + 0.5);
+      ctx.lineTo(gridX + cols * cell, gridY + y * cell + 0.5);
+      ctx.stroke();
+    }
+    // Blocs posés
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (grid[y][x]) drawBlock(x, y, grid[y][x]);
+      }
+    }
+    // Piece courante qui descend
+    const p = pieces[currentIdx];
+    const dropY = Math.floor(t / 8) - 2;
+    if (dropY < rows) {
+      for (let y = 0; y < p.shape.length; y++) {
+        for (let x = 0; x < p.shape[y].length; x++) {
+          if (p.shape[y][x]) {
+            const gy = dropY + y;
+            if (gy >= 0 && gy < rows) drawBlock(p.x + x, gy, p.color);
+          }
+        }
+      }
+    } else {
+      // Verrouiller la piece
+      for (let y = 0; y < p.shape.length; y++) {
+        for (let x = 0; x < p.shape[y].length; x++) {
+          if (p.shape[y][x] && rows - 1 >= 0) {
+            grid[rows - 1][p.x + x] = p.color;
+          }
+        }
+      }
+      // Effacer une ligne de temps en temps
+      if (t % 120 === 0) {
+        for (let y = rows - 1; y > 0; y--) {
+          grid[y] = grid[y-1].slice();
+        }
+        grid[0] = Array(cols).fill(null);
+      }
+      currentIdx = (currentIdx + 1) % pieces.length;
+      t = 0;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+
+</body>
+</html>
